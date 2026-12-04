@@ -231,6 +231,7 @@ async function next() {
 
   const p = {
     submissionId: A.id,
+    clientNonce: uid(),
     language: LC[LI()],
 
     submittedAt: new Date().toISOString(),
@@ -262,18 +263,21 @@ async function next() {
 
   let iframe = null;
   let form = null;
-  let completed = false;
+  let timeout = null;
 
   function cleanup() {
+    window.removeEventListener('message', onMessage);
+    clearTimeout(timeout);
+
     if (iframe) iframe.remove();
     if (form) form.remove();
   }
 
   function finish(success) {
-    if (completed) return;
-    completed = true;
+    if (!busy) return;
 
     cleanup();
+    busy = false;
 
     if (success) {
       done = true;
@@ -284,30 +288,43 @@ async function next() {
       err = t('eNet');
     }
 
-    busy = false;
     render();
     scrollTo(0, 0);
   }
 
+  function onMessage(event) {
+    if (!iframe || event.source !== iframe.contentWindow) {
+      return;
+    }
+
+    const data = event.data;
+
+    if (
+      !data ||
+      data.type !== 'WRAPE_RESPONSE' ||
+      data.nonce !== p.clientNonce
+    ) {
+      return;
+    }
+
+    if (data.status === 'ok') {
+      finish(true);
+    } else {
+      finish(false);
+    }
+  }
+
   try {
+    window.addEventListener('message', onMessage);
+
     iframe = document.createElement('iframe');
 
-    const frameName = 'wrape-submit-' + Date.now();
+    const frameName = 'wrape-submit-' + uid();
 
     iframe.name = frameName;
     iframe.style.display = 'none';
-    iframe.src = 'about:blank';
 
     document.body.appendChild(iframe);
-
-    // Wait for the initial blank iframe to load
-    await new Promise(resolve => {
-      iframe.onload = resolve;
-    });
-
-    iframe.onload = function () {
-      finish(true);
-    };
 
     form = document.createElement('form');
 
@@ -326,14 +343,11 @@ async function next() {
     form.appendChild(input);
     document.body.appendChild(form);
 
-    form.submit();
-
-    // Prevent an indefinite loading screen.
-    setTimeout(() => {
-      if (!completed) {
-        finish(false);
-      }
+    timeout = setTimeout(() => {
+      finish(false);
     }, 30000);
+
+    form.submit();
 
   } catch (error) {
     console.error('WRAPE submission error:', error);
@@ -341,7 +355,19 @@ async function next() {
   }
 }
 
+  (function(){
+  const s = document.createElement('div');
+  s.className = 'snow';
+  s.setAttribute('aria-hidden', 'true');
 
-(function(){const s=document.createElement('div');s.className='snow';s.setAttribute('aria-hidden','true');for(let i=0;i<22;i++){const f=document.createElement('i');f.style.cssText=`left:${Math.random()*100}%;width:${4+Math.random()*5}px;height:${4+Math.random()*5}px;border-radius:50%;background:#fff;box-shadow:0 0 3px #b89a70;animation-duration:${9+Math.random()*10}s;animation-delay:-${Math.random()*15}s`;s.appendChild(f)}document.body.appendChild(s)})();
+  for (let i = 0; i < 22; i++) {
+    const f = document.createElement('i');
+    f.style.cssText = `left:${Math.random()*100}%;width:${4+Math.random()*5}px;height:${4+Math.random()*5}px;border-radius:50%;background:#fff;box-shadow:0 0 3px #b89a70;animation-duration:${9+Math.random()*10}s;animation-delay:-${Math.random()*15}s`;
+    s.appendChild(f);
+  }
+
+  document.body.appendChild(s);
+})();
+
 render();
 </script></body></html>
