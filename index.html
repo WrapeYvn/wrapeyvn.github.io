@@ -198,17 +198,95 @@ if(step===0){const a=+A.age;if(!(a>=1&&a<=120))return 'eAge'}
 if(step===1){if(!(+A.budget>=1000))return 'eBud'}
 if(step===3){if(A.name.trim().length<2)return 'eName';if(!/^\+?[\d\s()-]{7,18}$/.test(A.phone.trim()))return 'ePh';if(A.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(A.email))return 'eMail';if(A.addr.trim().length<4)return 'eAd';if(!A.consent)return 'eCons'}
 return ''}
-async function next(){
-if(busy)return;const e=validate();if(e){err=t(e);render();return}
-err='';if(step<N-1){step++;render();scrollTo(0,0);return}
-if(!CONFIG.endpoint){err=t('eCfg');render();return}
-busy=true;render();
-const p={submissionId:A.id,language:LC[LI()],submittedAt:new Date().toISOString(),localTime:new Date().toLocaleString('en-GB',{timeZone:'Asia/Yerevan'}),
-gender:A.gender===null?'—':O.gender[A.gender][0][1],relationship:A.rel.trim(),age:String(A.age),budget:String(A.budget)+' AMD',occasion:A.occasion.trim(),notes:A.notes.trim(),
-name:A.name.trim(),phone:A.phone.trim(),email:A.email.trim(),contactMethod:O.method[A.method][0][1],delivery:'Delivery',address:A.addr.trim(),consent:'Yes'};
-try{await fetch(CONFIG.endpoint,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)});done=true;A=fresh();step=0;err=''}
-catch(x){err=t('eNet')}
-busy=false;render();scrollTo(0,0)}
+
+async function next() {
+  if (busy) return;
+
+  const validationError = validate();
+
+  if (validationError) {
+    err = t(validationError);
+    render();
+    return;
+  }
+
+  err = '';
+
+  if (step < N - 1) {
+    step++;
+    render();
+    scrollTo(0, 0);
+    return;
+  }
+
+  if (!CONFIG.endpoint) {
+    err = t('eCfg');
+    render();
+    return;
+  }
+
+  busy = true;
+  render();
+
+  const p = {
+    submissionId: A.id,
+    language: LC[LI()],
+    submittedAt: new Date().toISOString(),
+
+    localTime: new Date().toLocaleString('en-GB', {
+      timeZone: 'Asia/Yerevan'
+    }),
+
+    gender: A.gender === null
+      ? '—'
+      : O.gender[A.gender][0][1],
+
+    relationship: A.rel.trim(),
+    age: String(A.age),
+    budget: String(A.budget) + ' AMD',
+    occasion: A.occasion.trim(),
+    notes: A.notes.trim(),
+
+    name: A.name.trim(),
+    phone: A.phone.trim(),
+    email: A.email.trim(),
+
+    contactMethod: O.method[A.method][0][1],
+
+    delivery: 'Delivery',
+    address: A.addr.trim(),
+    consent: A.consent ? 'Yes' : 'No'
+  };
+
+  try {
+    const response = await fetch(CONFIG.endpoint, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify(p)
+    });
+
+    // no-cors responses are opaque.
+    // The browser cannot verify the server's response.
+    // This only confirms that fetch did not throw an error.
+
+    done = true;
+    A = fresh();
+    step = 0;
+    err = '';
+
+  } catch (error) {
+    console.error('Submission error:', error);
+    err = t('eNet');
+  }
+
+  busy = false;
+  render();
+  scrollTo(0, 0);
+}
+
 (function(){const s=document.createElement('div');s.className='snow';s.setAttribute('aria-hidden','true');for(let i=0;i<22;i++){const f=document.createElement('i');f.style.cssText=`left:${Math.random()*100}%;width:${4+Math.random()*5}px;height:${4+Math.random()*5}px;border-radius:50%;background:#fff;box-shadow:0 0 3px #b89a70;animation-duration:${9+Math.random()*10}s;animation-delay:-${Math.random()*15}s`;s.appendChild(f)}document.body.appendChild(s)})();
 render();
 </script></body></html>
