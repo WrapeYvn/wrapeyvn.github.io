@@ -87,9 +87,9 @@ const LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAggAAACzCAYAAADsbuT8AA
 const CONFIG={
   brand:"WRAPÉ",
   endpoint:"https://script.google.com/macros/s/AKfycbyROhcHVFmZAvLA3NjBok42BXptUrt7hhvYPKZFSflJg9Vxq2YYWYjF4r33IP_F8RTS/exec",    
-  whatsapp:"37400000000",   // international format, digits only
-  phone:"+374 00 000 000",
-  email:"hello@example.com",
+  whatsapp:"37441028683",
+  phone:"+37441028683",
+  email:"wrape.yvn@gmail.com",
   telegram:"https://t.me/yourbrand"
 };
 /* ===== i18n [hy,en,ru] ===== */
@@ -199,6 +199,7 @@ if(step===1){if(!(+A.budget>=1000))return 'eBud'}
 if(step===3){if(A.name.trim().length<2)return 'eName';if(!/^\+?[\d\s()-]{7,18}$/.test(A.phone.trim()))return 'ePh';if(A.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(A.email))return 'eMail';if(A.addr.trim().length<4)return 'eAd';if(!A.consent)return 'eCons'}
 return ''}
 
+
 async function next() {
   if (busy) return;
 
@@ -231,6 +232,7 @@ async function next() {
   const p = {
     submissionId: A.id,
     language: LC[LI()],
+
     submittedAt: new Date().toISOString(),
 
     localTime: new Date().toLocaleString('en-GB', {
@@ -258,34 +260,87 @@ async function next() {
     consent: A.consent ? 'Yes' : 'No'
   };
 
-  try {
-    const response = await fetch(CONFIG.endpoint, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: {
-        'Content-Type': 'text/plain;charset=utf-8'
-      },
-      body: JSON.stringify(p)
-    });
+  let iframe = null;
+  let form = null;
+  let completed = false;
 
-    // no-cors responses are opaque.
-    // The browser cannot verify the server's response.
-    // This only confirms that fetch did not throw an error.
-
-    done = true;
-    A = fresh();
-    step = 0;
-    err = '';
-
-  } catch (error) {
-    console.error('Submission error:', error);
-    err = t('eNet');
+  function cleanup() {
+    if (iframe) iframe.remove();
+    if (form) form.remove();
   }
 
-  busy = false;
-  render();
-  scrollTo(0, 0);
+  function finish(success) {
+    if (completed) return;
+    completed = true;
+
+    cleanup();
+
+    if (success) {
+      done = true;
+      A = fresh();
+      step = 0;
+      err = '';
+    } else {
+      err = t('eNet');
+    }
+
+    busy = false;
+    render();
+    scrollTo(0, 0);
+  }
+
+  try {
+    iframe = document.createElement('iframe');
+
+    const frameName = 'wrape-submit-' + Date.now();
+
+    iframe.name = frameName;
+    iframe.style.display = 'none';
+    iframe.src = 'about:blank';
+
+    document.body.appendChild(iframe);
+
+    // Wait for the initial blank iframe to load
+    await new Promise(resolve => {
+      iframe.onload = resolve;
+    });
+
+    iframe.onload = function () {
+      finish(true);
+    };
+
+    form = document.createElement('form');
+
+    form.method = 'POST';
+    form.action = CONFIG.endpoint;
+    form.target = frameName;
+    form.enctype = 'application/x-www-form-urlencoded';
+    form.style.display = 'none';
+
+    const input = document.createElement('input');
+
+    input.type = 'hidden';
+    input.name = 'payload';
+    input.value = JSON.stringify(p);
+
+    form.appendChild(input);
+    document.body.appendChild(form);
+
+    form.submit();
+
+    // Prevent an indefinite loading screen.
+    setTimeout(() => {
+      if (!completed) {
+        finish(false);
+      }
+    }, 30000);
+
+  } catch (error) {
+    console.error('WRAPE submission error:', error);
+    finish(false);
+  }
 }
+
 
 (function(){const s=document.createElement('div');s.className='snow';s.setAttribute('aria-hidden','true');for(let i=0;i<22;i++){const f=document.createElement('i');f.style.cssText=`left:${Math.random()*100}%;width:${4+Math.random()*5}px;height:${4+Math.random()*5}px;border-radius:50%;background:#fff;box-shadow:0 0 3px #b89a70;animation-duration:${9+Math.random()*10}s;animation-delay:-${Math.random()*15}s`;s.appendChild(f)}document.body.appendChild(s)})();
 render();
