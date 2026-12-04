@@ -293,28 +293,17 @@ async function next() {
     scrollTo(0, 0);
   }
 
-  function onMessage(event) {
-    if (!iframe || event.source !== iframe.contentWindow) {
-      return;
-    }
+   function onMessage(event) {
+    let host = '';
+    try { host = new URL(event.origin).hostname; } catch (x) { return; }
+    if (!/(^|\.)(googleusercontent|google)\.com$/.test(host)) return;
 
     const data = event.data;
+    if (!data || data.type !== 'WRAPE_RESPONSE' || data.nonce !== p.clientNonce) return;
 
-    if (
-      !data ||
-      data.type !== 'WRAPE_RESPONSE' ||
-      data.nonce !== p.clientNonce
-    ) {
-      return;
-    }
-
-    if (data.status === 'ok') {
-      finish(true);
-    } else {
-      finish(false);
-    }
+    // "duplicate" means the request was already saved, so it counts as success
+    finish(data.status === 'ok' || data.status === 'duplicate');
   }
-
   try {
     window.addEventListener('message', onMessage);
 
